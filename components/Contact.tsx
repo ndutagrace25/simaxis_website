@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Mail, Phone, MapPin, Send } from "lucide-react";
 import { useState } from "react";
 import Swal from "sweetalert2";
+import TokenChecker from "./TokenChecker";
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -100,6 +101,8 @@ const Contact = () => {
             will assist you promptly.
           </p>
         </motion.div>
+
+        <TokenChecker />
 
         <div className="grid md:grid-cols-2 gap-12">
           {/* Contact Form */}
