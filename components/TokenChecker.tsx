@@ -16,32 +16,41 @@ interface TokenResult {
   date_generated: string;
 }
 
+const METER_NUMBER_PATTERN = /^[0-9]{11}$/;
+
 const TokenChecker = () => {
   const [meterNumber, setMeterNumber] = useState("");
-  const [paymentCode, setPaymentCode] = useState("");
   const [isChecking, setIsChecking] = useState(false);
-  const [result, setResult] = useState<TokenResult | null>(null);
+  const [results, setResults] = useState<TokenResult[] | null>(null);
 
   const handleCheckToken = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const trimmedMeterNumber = meterNumber.trim();
+    if (!METER_NUMBER_PATTERN.test(trimmedMeterNumber)) {
+      await Swal.fire({
+        title: "Invalid Meter Number",
+        text: "Meter number must be exactly 11 digits.",
+        icon: "warning",
+        confirmButtonText: "OK",
+        confirmButtonColor: "#3fb6bf",
+      });
+      return;
+    }
+
     setIsChecking(true);
-    setResult(null);
+    setResults(null);
 
     try {
       const response = await fetch(
         `${TOKEN_API_URL}/tokens/public/last-token?meter_number=${encodeURIComponent(
-          meterNumber.trim()
-        )}&payment_code=${encodeURIComponent(paymentCode.trim())}`
+          trimmedMeterNumber
+        )}`
       );
       const data = await response.json();
 
       if (response.ok) {
-        setResult({
-          token: data.token,
-          amount: data.amount,
-          units: data.units,
-          date_generated: data.date_generated,
-        });
+        setResults(data.tokens || []);
       } else if (response.status === 429) {
         await Swal.fire({
           title: "Too Many Attempts",
@@ -55,7 +64,7 @@ const TokenChecker = () => {
           title: "Token Not Found",
           text:
             data.message ||
-            "We couldn't find a token for that meter number and payment code. Please double-check both values, or message us below.",
+            "We couldn't find a token for that meter number. Please double-check it, or message us below.",
           icon: "error",
           confirmButtonText: "OK",
           confirmButtonColor: "#3fb6bf",
@@ -74,9 +83,8 @@ const TokenChecker = () => {
     }
   };
 
-  const copyToken = () => {
-    if (!result) return;
-    navigator.clipboard.writeText(result.token);
+  const copyToken = (token: string) => {
+    navigator.clipboard.writeText(token);
     Swal.fire({
       toast: true,
       position: "top-end",
@@ -104,35 +112,26 @@ const TokenChecker = () => {
         </h3>
       </div>
       <p className="text-gray-500 mb-6">
-        Enter your meter number and the M-Pesa payment code from your
-        confirmation message to retrieve your last token instantly. If you
-        still can&apos;t find it, message us using the form below.
+        Enter your 11-digit meter number to retrieve your last 3 tokens
+        instantly. If you still can&apos;t find what you need, message us
+        using the form below.
       </p>
 
-      <form
-        onSubmit={handleCheckToken}
-        className="grid sm:grid-cols-2 gap-4 mb-6"
-      >
+      <form onSubmit={handleCheckToken} className="flex flex-col gap-4 mb-6">
         <input
           type="text"
+          inputMode="numeric"
           value={meterNumber}
           onChange={(e) => setMeterNumber(e.target.value)}
           required
-          placeholder="Meter number"
-          className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition"
-        />
-        <input
-          type="text"
-          value={paymentCode}
-          onChange={(e) => setPaymentCode(e.target.value)}
-          required
-          placeholder="M-Pesa payment code"
+          maxLength={11}
+          placeholder="Meter number (11 digits)"
           className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition"
         />
         <button
           type="submit"
           disabled={isChecking}
-          className="btn-primary sm:col-span-2 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+          className="btn-primary flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isChecking ? (
             <>
@@ -145,49 +144,54 @@ const TokenChecker = () => {
         </button>
       </form>
 
-      {result && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white border border-primary-200 rounded-xl p-6"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
-              Your Token
-            </span>
-            <button
-              type="button"
-              onClick={copyToken}
-              className="flex items-center text-primary-400 hover:text-primary-500 text-sm font-medium"
+      {results && results.length > 0 && (
+        <div className="space-y-4">
+          {results.map((result, index) => (
+            <motion.div
+              key={`${result.token}-${index}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white border border-primary-200 rounded-xl p-6"
             >
-              <Copy className="w-4 h-4 mr-1" />
-              Copy
-            </button>
-          </div>
-          <p className="text-2xl font-bold text-[#424242] tracking-wider mb-4 break-all">
-            {result.token}
-          </p>
-          <div className="grid grid-cols-3 gap-4 text-sm">
-            <div>
-              <span className="block text-gray-500">Amount</span>
-              <span className="font-semibold text-[#424242]">
-                KES {result.amount}
-              </span>
-            </div>
-            <div>
-              <span className="block text-gray-500">Units</span>
-              <span className="font-semibold text-[#424242]">
-                {result.units}
-              </span>
-            </div>
-            <div>
-              <span className="block text-gray-500">Date</span>
-              <span className="font-semibold text-[#424242]">
-                {new Date(result.date_generated).toLocaleString()}
-              </span>
-            </div>
-          </div>
-        </motion.div>
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
+                  {index === 0 ? "Latest Token" : `Token ${index + 1}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyToken(result.token)}
+                  className="flex items-center text-primary-400 hover:text-primary-500 text-sm font-medium"
+                >
+                  <Copy className="w-4 h-4 mr-1" />
+                  Copy
+                </button>
+              </div>
+              <p className="text-2xl font-bold text-[#424242] tracking-wider mb-4 break-all">
+                {result.token}
+              </p>
+              <div className="grid grid-cols-3 gap-4 text-sm">
+                <div>
+                  <span className="block text-gray-500">Amount</span>
+                  <span className="font-semibold text-[#424242]">
+                    KES {result.amount}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-gray-500">Units</span>
+                  <span className="font-semibold text-[#424242]">
+                    {result.units}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-gray-500">Date</span>
+                  <span className="font-semibold text-[#424242]">
+                    {new Date(result.date_generated).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
       )}
     </motion.div>
   );
