@@ -101,7 +101,8 @@ const TokenChecker = () => {
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
       viewport={{ once: true }}
-      className="bg-gray-50 rounded-2xl shadow-lg p-8 mb-16"
+      id="check-token"
+      className="bg-gray-50 rounded-2xl shadow-lg p-8 mb-16 scroll-mt-24"
     >
       <div className="flex items-center space-x-3 mb-3">
         <div className="bg-primary-400/10 p-2 rounded-lg">

@@ -13,6 +13,7 @@ import {
   Gauge,
   CreditCard,
   Heart,
+  KeyRound,
 } from "lucide-react";
 import QuoteDialog from "./QuoteDialog";
 
@@ -118,6 +119,13 @@ const Hero = () => {
                 <FileText className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                 <span>Get Your Meter Quote</span>
               </button>
+              <a
+                href="#check-token"
+                className="bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/40 text-white font-semibold py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center justify-center text-sm sm:text-base"
+              >
+                <KeyRound className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                <span>Check Your Latest Token</span>
+              </a>
             </motion.div>
           </motion.div>
 
