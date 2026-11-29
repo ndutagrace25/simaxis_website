@@ -73,7 +73,7 @@ const Hero = () => {
             initial={{ opacity: 0, x: -50 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
-            className="text-left order-2 lg:order-1"
+            className="text-left"
           >
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -114,16 +114,16 @@ const Hero = () => {
             >
               <button
                 onClick={() => setIsDialogOpen(true)}
-                className="bg-secondary-500 hover:bg-secondary-600 text-white font-semibold py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center justify-center group text-sm sm:text-base"
+                className="w-full sm:w-auto bg-secondary-500 hover:bg-secondary-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-lg hover:shadow-xl flex items-center justify-center text-sm sm:text-base"
               >
-                <FileText className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                <FileText className="w-5 h-5 mr-2" />
                 <span>Get Your Meter Quote</span>
               </button>
               <a
                 href="#check-token"
-                className="bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/40 text-white font-semibold py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl flex items-center justify-center text-sm sm:text-base"
+                className="w-full sm:w-auto bg-white hover:bg-primary-50 text-secondary-500 font-semibold py-3 px-6 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-lg hover:shadow-xl flex items-center justify-center text-sm sm:text-base"
               >
-                <KeyRound className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                <KeyRound className="w-5 h-5 mr-2" />
                 <span>Check Your Latest Token</span>
               </a>
             </motion.div>
@@ -134,9 +134,9 @@ const Hero = () => {
             initial={{ opacity: 0, x: 50 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="relative order-1 lg:order-2 mb-8 lg:mb-0"
+            className="relative"
           >
-            <div className="relative w-full h-[250px] sm:h-[300px] lg:h-[350px]">
+            <div className="relative w-full h-[220px] sm:h-[300px] lg:h-[350px]">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentImage}
