@@ -2,14 +2,17 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Zap, Loader2 } from "lucide-react";
-import { useState } from "react";
-import Swal from "sweetalert2";
+import { useEffect, useRef, useState } from "react";
+import Swal, { SweetAlertOptions } from "sweetalert2";
 
 const METER_NUMBER_PATTERN = /^[0-9]{11}$/;
 // 07XXXXXXXX, 01XXXXXXXX, 7XXXXXXXX, 2547XXXXXXXX or +2547XXXXXXXX
 const PHONE_PATTERN = /^(?:\+?254|0)?[17]\d{8}$/;
 const MIN_AMOUNT = 10;
 const MAX_AMOUNT = 150000;
+// How often, and for how long, we check whether the customer has paid.
+const POLL_INTERVAL_MS = 3000;
+const POLL_TIMEOUT_MS = 2 * 60 * 1000;
 
 interface BuyTokenDialogProps {
   isOpen: boolean;
@@ -21,6 +24,89 @@ const emptyForm = { meter_number: "", phone: "", amount: "" };
 const BuyTokenDialog = ({ isOpen, onClose }: BuyTokenDialogProps) => {
   const [form, setForm] = useState(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Set while waiting for the customer to approve or cancel the M-Pesa prompt.
+  const [waiting, setWaiting] = useState<{
+    id: string;
+    amount: number;
+    meter_number: string;
+  } | null>(null);
+  const waitingRef = useRef(waiting);
+  waitingRef.current = waiting;
+
+  const close = () => {
+    setWaiting(null);
+    onClose();
+  };
+
+  // Poll the payment status until it is paid / not paid, or we give up.
+  useEffect(() => {
+    if (!waiting) return;
+    const startedAt = Date.now();
+    let stopped = false;
+
+    const finish = async (options: SweetAlertOptions) => {
+      if (stopped || waitingRef.current?.id !== waiting.id) return;
+      stopped = true;
+      setWaiting(null);
+      onClose();
+      await Swal.fire(options);
+    };
+
+    const check = async () => {
+      if (stopped) return;
+      try {
+        const response = await fetch(`/api/buy-token/${waiting.id}`, {
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => ({}));
+        if (data.status === "paid") {
+          await finish({
+            title: "Payment Received",
+            html:
+              `We received KES ${waiting.amount.toLocaleString()} for meter <b>${waiting.meter_number}</b>.<br/><br/>` +
+              "Your token is on its way by SMS. You can also use <b>Check Your Latest Token</b> on this page.",
+            icon: "success",
+            confirmButtonText: "OK",
+            confirmButtonColor: "#3fb6bf",
+          });
+          return;
+        }
+        if (data.status === "not_paid") {
+          await finish({
+            title: "Payment Not Completed",
+            text:
+              (data.result_desc ? `${data.result_desc}. ` : "") +
+              "No money was taken. You can try again.",
+            icon: "warning",
+            confirmButtonText: "OK",
+            confirmButtonColor: "#3fb6bf",
+          });
+          return;
+        }
+      } catch {
+        // Network blip: keep trying until the timeout.
+      }
+      if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
+        await finish({
+          title: "Still Waiting for M-Pesa",
+          html:
+            "We haven't received confirmation from M-Pesa yet.<br/><br/>" +
+            "If you entered your PIN and money was deducted, your token will be sent by SMS shortly. " +
+            "You can also use <b>Check Your Latest Token</b> on this page in a few minutes.",
+          icon: "info",
+          confirmButtonText: "OK",
+          confirmButtonColor: "#3fb6bf",
+        });
+      }
+    };
+
+    const timer = setInterval(check, POLL_INTERVAL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting?.id]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -71,7 +157,11 @@ const BuyTokenDialog = ({ isOpen, onClose }: BuyTokenDialogProps) => {
       });
       const data = await response.json().catch(() => ({}));
 
-      if (response.ok) {
+      if (response.ok && data.request_id) {
+        // Keep the dialog open and wait for the customer to pay or cancel.
+        setForm(emptyForm);
+        setWaiting({ id: data.request_id, amount, meter_number });
+      } else if (response.ok) {
         setForm(emptyForm);
         onClose();
         await Swal.fire({
@@ -127,7 +217,7 @@ const BuyTokenDialog = ({ isOpen, onClose }: BuyTokenDialogProps) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            onClick={() => !isSubmitting && onClose()}
+            onClick={() => !isSubmitting && close()}
           >
             <div
               className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto"
@@ -147,7 +237,7 @@ const BuyTokenDialog = ({ isOpen, onClose }: BuyTokenDialogProps) => {
                 </div>
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={close}
                   disabled={isSubmitting}
                   className="p-2 hover:bg-gray-100 rounded-full transition-colors disabled:opacity-50"
                   aria-label="Close"
@@ -156,6 +246,29 @@ const BuyTokenDialog = ({ isOpen, onClose }: BuyTokenDialogProps) => {
                 </button>
               </div>
 
+              {waiting ? (
+                <div className="p-6 flex flex-col items-center text-center gap-4">
+                  <Loader2 className="w-10 h-10 text-primary-400 animate-spin" />
+                  <div>
+                    <p className="text-lg font-semibold text-[#424242]">
+                      Check your phone
+                    </p>
+                    <p className="text-gray-500 text-sm mt-1">
+                      Enter your M-Pesa PIN to pay KES{" "}
+                      {waiting.amount.toLocaleString()} for meter{" "}
+                      {waiting.meter_number}. We&apos;ll confirm here once the
+                      payment goes through.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="text-sm text-gray-500 hover:text-gray-700 underline"
+                  >
+                    Close (your token will still arrive by SMS if you pay)
+                  </button>
+                </div>
+              ) : (
               <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
                 <p className="text-gray-500 text-sm">
                   Pay with M-Pesa. We&apos;ll send a prompt to your phone, and
@@ -223,6 +336,7 @@ const BuyTokenDialog = ({ isOpen, onClose }: BuyTokenDialogProps) => {
                   )}
                 </button>
               </form>
+              )}
             </div>
           </motion.div>
         </>
