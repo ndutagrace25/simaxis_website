@@ -16,10 +16,12 @@ import {
   KeyRound,
 } from "lucide-react";
 import QuoteDialog from "./QuoteDialog";
+import BuyTokenDialog from "./BuyTokenDialog";
 
 const Hero = () => {
   const [currentImage, setCurrentImage] = useState(0);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isBuyDialogOpen, setIsBuyDialogOpen] = useState(false);
   const images = ["/assets/meter_one.png", "/assets/meter_two.png"];
 
   useEffect(() => {
@@ -110,22 +112,33 @@ const Hero = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
-              className="flex flex-col sm:flex-row gap-3 sm:gap-4"
+              className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4"
             >
               <button
                 onClick={() => setIsDialogOpen(true)}
-                className="w-full sm:w-auto bg-secondary-500 hover:bg-secondary-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-lg hover:shadow-xl flex items-center justify-center text-sm sm:text-base"
+                className="w-full sm:w-auto bg-secondary-500 hover:bg-secondary-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-lg hover:shadow-xl flex items-center justify-center text-sm sm:text-base sm:whitespace-nowrap"
               >
                 <FileText className="w-5 h-5 mr-2" />
                 <span>Get Your Meter Quote</span>
               </button>
-              <a
-                href="#check-token"
-                className="w-full sm:w-auto bg-white hover:bg-primary-50 text-secondary-500 font-semibold py-3 px-6 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-lg hover:shadow-xl flex items-center justify-center text-sm sm:text-base"
-              >
-                <KeyRound className="w-5 h-5 mr-2" />
-                <span>Check Your Latest Token</span>
-              </a>
+              {/* On phones these two sit side by side, one left and one right */}
+              <div className="flex justify-between gap-3 sm:gap-4">
+                <a
+                  href="#check-token"
+                  className="flex-1 sm:flex-none bg-white hover:bg-primary-50 text-secondary-500 font-semibold py-3 px-3 sm:px-6 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-lg hover:shadow-xl flex items-center justify-center text-center leading-tight text-sm sm:text-base sm:whitespace-nowrap"
+                >
+                  <KeyRound className="w-5 h-5 mr-2 shrink-0" />
+                  <span>Check Your Latest Token</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setIsBuyDialogOpen(true)}
+                  className="flex-1 sm:flex-none bg-primary-400 hover:bg-primary-500 text-white font-semibold py-3 px-3 sm:px-6 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-lg hover:shadow-xl flex items-center justify-center text-center leading-tight text-sm sm:text-base sm:whitespace-nowrap"
+                >
+                  <Zap className="w-5 h-5 mr-2 shrink-0" />
+                  <span>Buy Tokens</span>
+                </button>
+              </div>
             </motion.div>
           </motion.div>
 
@@ -243,6 +256,12 @@ const Hero = () => {
       <QuoteDialog
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
+      />
+
+      {/* Buy Tokens (M-Pesa STK push) Dialog */}
+      <BuyTokenDialog
+        isOpen={isBuyDialogOpen}
+        onClose={() => setIsBuyDialogOpen(false)}
       />
     </section>
   );

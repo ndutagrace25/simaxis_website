@@ -5,10 +5,6 @@ import { KeyRound, Copy, Loader2 } from "lucide-react";
 import { useState } from "react";
 import Swal from "sweetalert2";
 
-const TOKEN_API_URL =
-  process.env.NEXT_PUBLIC_TOKEN_API_URL ||
-  "https://simaxis-backend.onrender.com";
-
 interface TokenResult {
   token: string;
   amount: number;
@@ -43,7 +39,7 @@ const TokenChecker = () => {
 
     try {
       const response = await fetch(
-        `${TOKEN_API_URL}/tokens/public/last-token?meter_number=${encodeURIComponent(
+        `/api/check-token?meter_number=${encodeURIComponent(
           trimmedMeterNumber
         )}`
       );
